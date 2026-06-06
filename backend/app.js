@@ -13,10 +13,21 @@ app.use(cookieParser());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(fileUpload());
 
+const authCheck = require('./middlewares/authCheck');
+
 const user = require('./routes/userRoute');
 const product = require('./routes/productRoute');
 const order = require('./routes/orderRoute');
 const payment = require('./routes/paymentRoute');
+
+// Public health check. Declared before authCheck so it stays reachable without
+// an API key (load balancers / uptime probes must not need the secret).
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+// Everything mounted below this line requires a valid x-api-key header.
+app.use(authCheck);
 
 app.use('/api/user', user);
 app.use('/api/product', product);
